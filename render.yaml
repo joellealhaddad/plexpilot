@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: plexpilot
+    runtime: node
+    plan: starter            # persistent disks need a paid instance
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true  # Render creates it; it never appears in the repo
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: plexpilot-data
+      mountPath: /var/data
+      sizeGB: 1

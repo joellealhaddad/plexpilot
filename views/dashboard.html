@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard — PlexPilot</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/rules-qc.js" defer></script>
+    <script src="/js/common.js" defer></script>
+    <script src="/js/dashboard.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="logo" href="/dashboard"><span class="logo-mark" aria-hidden="true">P</span> PlexPilot</a>
+        <nav class="site-nav" aria-label="Account">
+          <ul>
+            <li><a href="/dashboard" aria-current="page">Dashboard</a></li>
+            <li><a href="/#estimator">Estimator</a></li>
+            <li><a href="/account">Account</a></li>
+            <li><button class="link-button btn-small" type="button" data-logout>Log out</button></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <div class="dash-head">
+        <div>
+          <h1>Renewal season</h1>
+          <p class="muted small" id="today-line"></p>
+        </div>
+        <button class="btn" type="button" id="add-building">+ Add a building</button>
+      </div>
+
+      <div id="banners"></div>
+
+      <section class="kpis" aria-label="Summary" id="kpis"></section>
+
+      <section class="card timeline" aria-labelledby="tl-title" id="timeline-section" hidden>
+        <h2 id="tl-title">Notice windows: next 12 months</h2>
+        <div class="tl-grid" id="timeline"></div>
+        <div class="tl-legend" aria-hidden="true">
+          <span class="s-upcoming">Upcoming</span>
+          <span class="s-open">Open now</span>
+          <span class="s-urgent">Closes within 14 days</span>
+          <span class="s-sent">Notice sent</span>
+          <span class="s-missed">Missed / late</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="units-title">
+        <h2 id="units-title" class="visually-hidden">Buildings and units</h2>
+        <div class="toolbar" id="toolbar" hidden>
+          <div class="field">
+            <label for="search">Search units or tenants</label>
+            <input type="search" id="search" placeholder="e.g. Apt 2, Tremblay" />
+          </div>
+          <div class="field">
+            <label for="status-filter">Show</label>
+            <select id="status-filter">
+              <option value="all">All units</option>
+              <option value="action">Needs action now</option>
+              <option value="missed">Missed or late</option>
+              <option value="sent">Notice sent</option>
+              <option value="nolease">No lease entered</option>
+            </select>
+          </div>
+        </div>
+        <p class="muted small" id="filter-count" aria-live="polite"></p>
+        <div id="buildings"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>Estimates follow the TAL method in force since January 1, 2026 (<span id="rules-version"></span>). PlexPilot is not legal advice and is not affiliated with the TAL. <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p>
+      </div>
+    </footer>
+
+    <!-- ===== dialogs ===== -->
+    <dialog id="building-dialog" aria-labelledby="bd-title">
+      <form method="dialog" novalidate>
+        <h2 id="bd-title">Building</h2>
+        <input type="hidden" name="id" />
+        <div class="field"><label for="b-name">Name</label><input id="b-name" name="name" type="text" maxlength="80" required placeholder="Triplex on rue Fullum" /><p class="field-error" data-error-for="name"></p></div>
+        <div class="field"><label for="b-address">Address</label><input id="b-address" name="address" type="text" maxlength="200" autocomplete="street-address" /><p class="field-error" data-error-for="address"></p></div>
+        <div class="field">
+          <label for="b-other">Other annual income ($)</label>
+          <input id="b-other" name="otherAnnualIncome" type="number" min="0" step="0.01" inputmode="decimal" />
+          <span class="hint">Parking, laundry, commercial space… (counts toward building revenue)</span>
+          <p class="field-error" data-error-for="otherAnnualIncome"></p>
+        </div>
+        <fieldset>
+          <legend>Taxes &amp; insurance (whole building, per year)</legend>
+          <p class="hint small muted">Used to compute the extra adjustment above the base rate. Leave blank if you don't have them yet.</p>
+          <div class="form-row">
+            <div class="field"><label for="b-mp">Municipal, previous year</label><input id="b-mp" name="municipalTaxesPrevious" type="number" min="0" step="0.01" inputmode="decimal" /><p class="field-error" data-error-for="municipalTaxesPrevious"></p></div>
+            <div class="field"><label for="b-mc">Municipal, current year</label><input id="b-mc" name="municipalTaxesCurrent" type="number" min="0" step="0.01" inputmode="decimal" /><p class="field-error" data-error-for="municipalTaxesCurrent"></p></div>
+            <div class="field"><label for="b-sp">School, previous year</label><input id="b-sp" name="schoolTaxesPrevious" type="number" min="0" step="0.01" inputmode="decimal" /><p class="field-error" data-error-for="schoolTaxesPrevious"></p></div>
+            <div class="field"><label for="b-sc">School, current year</label><input id="b-sc" name="schoolTaxesCurrent" type="number" min="0" step="0.01" inputmode="decimal" /><p class="field-error" data-error-for="schoolTaxesCurrent"></p></div>
+            <div class="field"><label for="b-ip">Insurance, previous year</label><input id="b-ip" name="insurancePrevious" type="number" min="0" step="0.01" inputmode="decimal" /><p class="field-error" data-error-for="insurancePrevious"></p></div>
+            <div class="field"><label for="b-ic">Insurance, current year</label><input id="b-ic" name="insuranceCurrent" type="number" min="0" step="0.01" inputmode="decimal" /><p class="field-error" data-error-for="insuranceCurrent"></p></div>
+          </div>
+        </fieldset>
+        <p class="form-error alert alert-bad" role="alert"></p>
+        <div class="form-actions"><button class="btn" value="save">Save building</button><button class="btn btn-light" value="cancel" formnovalidate>Cancel</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="unit-dialog" aria-labelledby="ud-title">
+      <form method="dialog" novalidate>
+        <h2 id="ud-title">Unit</h2>
+        <input type="hidden" name="id" /><input type="hidden" name="buildingId" />
+        <div class="form-row">
+          <div class="field"><label for="u-label">Unit</label><input id="u-label" name="label" type="text" maxlength="40" required placeholder="Apt 2 / 4521" /><p class="field-error" data-error-for="label"></p></div>
+          <div class="field"><label for="u-rent">Current monthly rent ($)</label><input id="u-rent" name="rent" type="number" min="1" step="0.01" inputmode="decimal" required /><p class="field-error" data-error-for="rent"></p></div>
+        </div>
+        <div class="field">
+          <label for="u-occ">Occupancy</label>
+          <select id="u-occ" name="occupancy">
+            <option value="rented">Rented</option>
+            <option value="owner">I live here (enter an estimated rent)</option>
+            <option value="vacant">Vacant (enter an estimated rent)</option>
+          </select>
+          <span class="hint">Owner-occupied and vacant units still count toward building revenue, as the TAL requires.</span>
+        </div>
+        <p class="form-error alert alert-bad" role="alert"></p>
+        <div class="form-actions"><button class="btn" value="save">Save unit</button><button class="btn btn-light" value="cancel" formnovalidate>Cancel</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="lease-dialog" aria-labelledby="ld-title">
+      <form method="dialog" novalidate>
+        <h2 id="ld-title">Lease</h2>
+        <input type="hidden" name="id" /><input type="hidden" name="unitId" />
+        <div class="field">
+          <label for="l-tenant">Tenant name (as it should appear on the notice)</label>
+          <input id="l-tenant" name="tenantName" type="text" maxlength="80" autocomplete="off" />
+          <span class="hint">Optional. Store only what you need. No phone numbers, SIN or banking details.</span>
+          <p class="field-error" data-error-for="tenantName"></p>
+        </div>
+        <div class="field">
+          <label for="l-type">Lease type</label>
+          <select id="l-type" name="leaseType">
+            <option value="fixed12">Fixed term, 12 months or more</option>
+            <option value="fixedShort">Fixed term, less than 12 months</option>
+            <option value="indeterminate">Indeterminate</option>
+            <option value="room">Room</option>
+          </select>
+          <p class="field-error" data-error-for="leaseType"></p>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="l-start">Start date</label><input id="l-start" name="startDate" type="date" required /><p class="field-error" data-error-for="startDate"></p></div>
+          <div class="field" data-show="fixed"><label for="l-end">End date</label><input id="l-end" name="endDate" type="date" /><p class="field-error" data-error-for="endDate"></p></div>
+          <div class="field" data-show="indeterminate"><label for="l-eff">Increase takes effect on</label><input id="l-eff" name="effectiveDate" type="date" /><p class="field-error" data-error-for="effectiveDate"></p></div>
+        </div>
+        <div class="check">
+          <input type="checkbox" id="l-new" name="newBuilding" />
+          <label for="l-new">Section F of the lease applies (building built or converted to housing in the last 5 years)</label>
+        </div>
+        <fieldset>
+          <legend>This year's renewal</legend>
+          <div class="field">
+            <label for="l-prop">Rent you will propose ($/month)</label>
+            <input id="l-prop" name="proposedRent" type="number" min="1" step="0.01" inputmode="decimal" />
+            <span class="hint">Leave blank to use PlexPilot's estimate.</span>
+            <p class="field-error" data-error-for="proposedRent"></p>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="l-sent">Tenant received the notice on</label><input id="l-sent" name="noticeSentDate" type="date" /><p class="field-error" data-error-for="noticeSentDate"></p></div>
+            <div class="field">
+              <label for="l-resp">Tenant's response</label>
+              <select id="l-resp" name="tenantResponse">
+                <option value="pending">No answer yet</option>
+                <option value="accepted">Accepted</option>
+                <option value="refused">Refused the increase (stays)</option>
+                <option value="leaving">Leaving at end of lease</option>
+              </select>
+              <p class="field-error" data-error-for="tenantResponse"></p>
+            </div>
+          </div>
+          <div class="field" data-show="refused"><label for="l-ref">Refusal received on</label><input id="l-ref" name="refusalReceivedDate" type="date" /><p class="field-error" data-error-for="refusalReceivedDate"></p></div>
+        </fieldset>
+        <div class="field">
+          <label for="l-notes">Notes</label>
+          <textarea id="l-notes" name="notes" rows="2" maxlength="500"></textarea>
+          <p class="field-error" data-error-for="notes"></p>
+        </div>
+        <p class="form-error alert alert-bad" role="alert"></p>
+        <div class="form-actions"><button class="btn" value="save">Save lease</button><button class="btn btn-light" value="cancel" formnovalidate>Cancel</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="work-dialog" aria-labelledby="wd-title">
+      <form method="dialog" novalidate>
+        <h2 id="wd-title">Major work (capital expenditure)</h2>
+        <p class="small muted">Roof, foundation, windows, kitchen or bathroom renovation, heating system… The TAL allows 5% of the net cost per year, spread by each unit's share.</p>
+        <input type="hidden" name="buildingId" />
+        <div class="field"><label for="w-desc">Description</label><input id="w-desc" name="description" type="text" maxlength="120" required /><p class="field-error" data-error-for="description"></p></div>
+        <div class="form-row">
+          <div class="field"><label for="w-amt">Cost ($)</label><input id="w-amt" name="amount" type="number" min="1" step="0.01" inputmode="decimal" required /><p class="field-error" data-error-for="amount"></p></div>
+          <div class="field"><label for="w-sub">Subsidy / insurance received ($)</label><input id="w-sub" name="subsidy" type="number" min="0" step="0.01" inputmode="decimal" /><p class="field-error" data-error-for="subsidy"></p></div>
+          <div class="field"><label for="w-year">Year the work was paid</label><input id="w-year" name="year" type="number" min="2020" max="2100" step="1" required /><p class="field-error" data-error-for="year"></p></div>
+          <div class="field"><label for="w-unit">Done on</label><select id="w-unit" name="unitId"></select><p class="field-error" data-error-for="unitId"></p></div>
+        </div>
+        <p class="form-error alert alert-bad" role="alert"></p>
+        <div class="form-actions"><button class="btn" value="save">Add work</button><button class="btn btn-light" value="cancel" formnovalidate>Cancel</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="renew-dialog" aria-labelledby="rd-title">
+      <form method="dialog" novalidate>
+        <h2 id="rd-title">Renew lease</h2>
+        <input type="hidden" name="id" />
+        <p id="renew-text"></p>
+        <div class="field"><label for="r-rent">Rent for the new term ($/month)</label><input id="r-rent" name="newRent" type="number" min="1" step="0.01" inputmode="decimal" required /><p class="field-error" data-error-for="newRent"></p></div>
+        <p class="small muted">The current term is saved in this lease's history, and the dates roll forward to the next term.</p>
+        <p class="form-error alert alert-bad" role="alert"></p>
+        <div class="form-actions"><button class="btn" value="save">Renew</button><button class="btn btn-light" value="cancel" formnovalidate>Cancel</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" aria-labelledby="cd-title">
+      <form method="dialog">
+        <h2 id="cd-title">Are you sure?</h2>
+        <p id="confirm-text"></p>
+        <div class="form-actions"><button class="btn btn-danger" value="yes">Delete</button><button class="btn btn-light" value="cancel">Cancel</button></div>
+      </form>
+    </dialog>
+  </body>
+</html>

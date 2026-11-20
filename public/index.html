@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PlexPilot — Quebec rent-increase estimator & lease deadline tracker</title>
+    <meta name="description" content="Free 2026 TAL rent-increase estimator for Quebec landlords, plus a dashboard that tracks every lease renewal deadline." />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/rules-qc.js" defer></script>
+    <script src="/js/common.js" defer></script>
+    <script src="/js/estimator.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">P</span> PlexPilot</a>
+        <nav class="site-nav" aria-label="Main">
+          <ul>
+            <li><a href="#estimator">Free estimator</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <nav class="site-nav" aria-label="Account">
+          <ul data-nav-auth>
+            <li><a href="/login.html">Log in</a></li>
+            <li><a href="/register.html" class="btn btn-light btn-small">Start free</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container">
+          <p class="eyebrow">For Quebec duplex, triplex &amp; small-building owners</p>
+          <h1 id="hero-title">Never miss a lease renewal deadline again.</h1>
+          <p>
+            Estimate this year's rent increase with the new 2026 TAL method, then track every unit's notice window
+            on one dashboard. Miss the window and the lease renews at the same rent for a full year.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-light" href="#estimator">Try the free estimator</a>
+            <a class="btn" href="/register.html">Track all my units</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="container">
+        <section id="estimator" class="estimator" aria-labelledby="est-title">
+          <form class="card" id="estimate-form" novalidate>
+            <h2 id="est-title">Rent-increase estimator</h2>
+            <p class="muted small">No account needed. Results update as you type. Nothing you enter here is saved.</p>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="leaseType">Lease type</label>
+                <select id="leaseType" name="leaseType">
+                  <option value="fixed12">Fixed term, 12 months or more</option>
+                  <option value="fixedShort">Fixed term, less than 12 months</option>
+                  <option value="indeterminate">Indeterminate (no end date)</option>
+                  <option value="room">Room</option>
+                </select>
+              </div>
+              <div class="field" id="endDate-field">
+                <label for="endDate">Lease ends on</label>
+                <input type="date" id="endDate" name="endDate" required />
+                <p class="field-error" data-error-for="endDate"></p>
+              </div>
+              <div class="field" id="effectiveDate-field" hidden>
+                <label for="effectiveDate">Increase takes effect on</label>
+                <input type="date" id="effectiveDate" name="effectiveDate" />
+                <p class="field-error" data-error-for="effectiveDate"></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="currentRent">Current monthly rent ($)</label>
+              <input type="number" id="currentRent" name="currentRent" min="1" step="0.01" inputmode="decimal" placeholder="1200" required />
+              <p class="field-error" data-error-for="currentRent"></p>
+            </div>
+
+            <details class="advanced">
+              <summary>Add taxes, insurance &amp; major work (optional)</summary>
+              <p class="hint small muted">These raise the increase only by the amount they grew <em>above</em> the base rate, split by your unit's share of the building's revenue.</p>
+              <div class="field">
+                <label for="buildingAnnualRevenue">Building's total annual revenue ($)</label>
+                <input type="number" id="buildingAnnualRevenue" name="buildingAnnualRevenue" min="0" step="0.01" inputmode="decimal" />
+                <span class="hint">All rents × 12, including an estimated rent for units you live in or that are vacant. Leave blank for a single unit.</span>
+                <p class="field-error" data-error-for="buildingAnnualRevenue"></p>
+              </div>
+              <fieldset>
+                <legend>Municipal taxes (whole building, per year)</legend>
+                <div class="form-row">
+                  <div class="field"><label for="munPrev">Previous year ($)</label><input type="number" id="munPrev" name="munPrev" min="0" step="0.01" inputmode="decimal" /></div>
+                  <div class="field"><label for="munCur">Current year ($)</label><input type="number" id="munCur" name="munCur" min="0" step="0.01" inputmode="decimal" /></div>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>School taxes (per year)</legend>
+                <div class="form-row">
+                  <div class="field"><label for="schPrev">Previous year ($)</label><input type="number" id="schPrev" name="schPrev" min="0" step="0.01" inputmode="decimal" /></div>
+                  <div class="field"><label for="schCur">Current year ($)</label><input type="number" id="schCur" name="schCur" min="0" step="0.01" inputmode="decimal" /></div>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Building insurance (per year)</legend>
+                <div class="form-row">
+                  <div class="field"><label for="insPrev">Previous year ($)</label><input type="number" id="insPrev" name="insPrev" min="0" step="0.01" inputmode="decimal" /></div>
+                  <div class="field"><label for="insCur">Current year ($)</label><input type="number" id="insCur" name="insCur" min="0" step="0.01" inputmode="decimal" /></div>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Major work done in the reference year</legend>
+                <div class="form-row">
+                  <div class="field"><label for="capexAmount">Cost ($)</label><input type="number" id="capexAmount" name="capexAmount" min="0" step="0.01" inputmode="decimal" /></div>
+                  <div class="field"><label for="capexSubsidy">Subsidies / insurance received ($)</label><input type="number" id="capexSubsidy" name="capexSubsidy" min="0" step="0.01" inputmode="decimal" /></div>
+                </div>
+                <div class="field">
+                  <label for="capexScope">The work was done on…</label>
+                  <select id="capexScope" name="capexScope">
+                    <option value="building">The whole building (roof, foundation…)</option>
+                    <option value="unit">This unit only (kitchen, bathroom…)</option>
+                  </select>
+                </div>
+                <p class="field-error" data-error-for="capex.0"></p>
+              </fieldset>
+            </details>
+
+            <div class="form-actions">
+              <button class="btn" type="submit">Verify with the server</button>
+              <button class="btn btn-light" type="reset">Clear</button>
+            </div>
+            <p class="form-error field-error" role="alert"></p>
+          </form>
+
+          <aside class="card results" aria-live="polite" aria-labelledby="res-title">
+            <h2 id="res-title">Your estimate</h2>
+            <div id="result-empty" class="muted">Enter the lease end date and current rent to see the estimate.</div>
+            <div id="result" hidden>
+              <div class="alert alert-warn" id="provisional"></div>
+              <p class="result-big" id="newRent"></p>
+              <p class="result-sub" id="increase"></p>
+              <div class="window-box" id="window"></div>
+              <table class="breakdown">
+                <caption class="small muted">How it's calculated</caption>
+                <thead><tr><th scope="col">Component</th><th scope="col" class="num">Per month</th></tr></thead>
+                <tbody id="lines"></tbody>
+                <tfoot><tr><td>Total increase</td><td class="num" id="total"></td></tr></tfoot>
+              </table>
+              <p class="verified" id="verified" hidden></p>
+              <div class="alert alert-info small">
+                <p><strong>An estimate, not legal advice.</strong> PlexPilot is not affiliated with the Tribunal administratif du logement (TAL). Check with the
+                  <a href="https://www.tal.gouv.qc.ca/" rel="noopener" target="_blank">TAL's official tool</a> before sending a notice.</p>
+              </div>
+              <a class="btn" href="/register.html">Track this deadline for all my units →</a>
+            </div>
+          </aside>
+        </section>
+
+        <section aria-labelledby="why-title">
+          <h2 id="why-title">Why landlords use PlexPilot</h2>
+          <div class="features">
+            <article class="card">
+              <h3>Every window, one screen</h3>
+              <p>Each lease type has its own legal notice window. PlexPilot works it out for every unit and warns you two weeks before it closes.</p>
+            </article>
+            <article class="card">
+              <h3>The 2026 TAL method, built in</h3>
+              <p>Base rate, taxes, insurance and major work, calculated to the cent with the new rules. Every step is shown so you can explain it to your tenant.</p>
+            </article>
+            <article class="card">
+              <h3>A ready-to-print notice draft</h3>
+              <p>Pre-filled with the new rent, dates and the tenant's reply deadline, so you can copy it onto the TAL form.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="pricing" aria-labelledby="pricing-title">
+          <h2 id="pricing-title">Pricing</h2>
+          <div class="pricing">
+            <article class="card">
+              <h3>Estimator</h3>
+              <p class="price">Free</p>
+              <ul>
+                <li>2026 TAL calculation with full breakdown</li>
+                <li>Notice window for any lease type</li>
+                <li>No account needed</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Dashboard</h3>
+              <p class="price">$49.99 <span>/ year, up to 6 units</span></p>
+              <ul>
+                <li>All buildings, units and leases in one place</li>
+                <li>Colour-coded deadline timeline</li>
+                <li>Printable notice drafts and renewal history</li>
+                <li>+$5 per extra unit per year</li>
+              </ul>
+              <p class="small muted">Free during the pilot season.</p>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>PlexPilot provides information, not legal advice. It is not affiliated with the Tribunal administratif du logement. <span id="rules-version"></span></p>
+        <nav aria-label="Legal">
+          <ul>
+            <li><a href="/terms.html">Terms of use</a></li>
+            <li><a href="/privacy.html">Privacy</a></li>
+            <li><a href="https://www.tal.gouv.qc.ca/" rel="noopener" target="_blank">TAL official site</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "plexpilot",
+  "version": "1.0.0",
+  "description": "Lease renewal deadline tracker and TAL rent-increase estimator for small Quebec landlords (SOEN 287 project)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js",
+    "seed": "node scripts/seed.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

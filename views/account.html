@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account — PlexPilot</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/common.js" defer></script>
+    <script src="/js/account.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a class="logo" href="/dashboard"><span class="logo-mark" aria-hidden="true">P</span> PlexPilot</a>
+        <nav class="site-nav" aria-label="Account">
+          <ul>
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/account" aria-current="page">Account</a></li>
+            <li><button class="link-button btn-small" type="button" data-logout>Log out</button></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="container prose">
+      <h1>Your account</h1>
+      <p>Signed in as <strong id="email"></strong></p>
+
+      <section class="card">
+        <h2>Your data</h2>
+        <p>Download everything PlexPilot stores about you and your tenants as a JSON file. You can keep it as a backup or move to another tool.</p>
+        <a class="btn btn-light" href="/api/account/export" download>Download my data</a>
+      </section>
+
+      <section class="card">
+        <h2>Delete my account</h2>
+        <p>This permanently deletes your account, buildings, units, leases and tenant names. It cannot be undone.</p>
+        <form id="delete-form" novalidate>
+          <div class="field">
+            <label for="password">Confirm with your password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required />
+            <p class="field-error" data-error-for="password"></p>
+          </div>
+          <p class="form-error alert alert-bad" role="alert"></p>
+          <button class="btn btn-danger" type="submit">Delete everything</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

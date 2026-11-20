@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Log in — PlexPilot</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/common.js" defer></script>
+    <script src="/js/auth.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">P</span> PlexPilot</a>
+      </div>
+    </header>
+    <main id="main" class="container">
+      <form class="card auth-card" id="login-form" data-mode="login" novalidate>
+        <h1>Log in</h1>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email" required />
+          <p class="field-error" data-error-for="email"></p>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required />
+          <p class="field-error" data-error-for="password"></p>
+        </div>
+        <p class="form-error alert alert-bad" role="alert"></p>
+        <div class="form-actions">
+          <button class="btn" type="submit">Log in</button>
+        </div>
+        <p class="small">New here? <a href="/register.html">Create an account</a></p>
+      </form>
+    </main>
+  </body>
+</html>
