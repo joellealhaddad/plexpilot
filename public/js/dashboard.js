@@ -253,8 +253,17 @@
       }
     });
     document.querySelectorAll('.tl-row').forEach((row) => (row.hidden = !visible.has(row.dataset.unitId)));
-    $('filter-count').textContent = q || f !== 'all' ? `Showing ${shown} of ${total} units` : '';
+    
+if (q || f !== 'all') {
+  $('filter-count').textContent =
+    shown === 0
+      ? 'No rental units match your search or filter.'
+      : `Showing ${shown} of ${total} units`;
+} else {
+  $('filter-count').textContent = '';
+}
   }
+  
   $('search').addEventListener('input', applyFilter);
   $('status-filter').addEventListener('change', applyFilter);
 
