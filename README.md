@@ -3,7 +3,9 @@
 Lease-renewal deadline tracker and 2026 TAL rent-increase estimator for small Quebec landlords (duplex, triplex, small buildings).
 
 **SOEN 287 · Fall 2026 · Course project **
-Team member: Ekow and Joelle
+## Team members
+- Joelle Al-Haddad
+- Ekow 
 
 ## Features
 
@@ -21,7 +23,7 @@ Team member: Ekow and Joelle
 Also included:
 - **Printable notice draft** (`/notice/:id`), styled with a CSS print media query (no PDF library). The Print button stays disabled until the landlord confirms they checked the figures.
 - **Renewal workflow**: record when the notice was received and the tenant's answer. PlexPilot computes the tenant's 1-month reply deadline and your 1-month TAL filing deadline, then rolls the lease into the next term and keeps the history.
-- **Privacy tools (Quebec Law 25)**: download all your data and delete your account from `/account`.
+- **Privacy tools (data export and account deletion)**: download all your data and delete your account from `/account`.
 - **Terms and privacy pages** with the "estimate, not legal advice" disclaimer.
 
 ## Tech stack
@@ -45,6 +47,18 @@ Run the tests (41 tests, Node's built-in runner, no extra packages):
 ```bash
 npm test
 ```
+### Testing results
+
+All 41 automated tests passed.
+
+Manual browser testing also confirmed:
+
+- Live rent estimation and server verification.
+- Building, unit and lease creation.
+- Dashboard search and no-results feedback.
+- Renewal deadline calculations.
+- Printable notice generation and PDF print preview.
+- Homepage feature card layout.
 
 ## Environment variables
 
@@ -113,3 +127,7 @@ Sources:
 - The notice is a **draft** to copy onto the TAL's model notice, not a substitute for it.
 - English only. A French interface is the first thing real Quebec users would need.
 - **Expansion beyond Quebec:** all province-specific logic is in one file (`rules-qc.js`) behind a small interface (`estimate`, `noticeWindow`, `followUpDeadlines`). Adding Ontario would mean adding `rules-on.js` (guideline increase plus 90-day N1 notice) and choosing the module by the building's province. The dashboard, storage and auth stay the same.
+- Paid subscriptions and payment processing are not
+  implemented. The dashboard is free during the pilot
+  season. The advertised pricing represents the proposed
+  future business model.
