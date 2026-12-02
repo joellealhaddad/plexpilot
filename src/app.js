@@ -74,8 +74,18 @@ function createApp({ dataDir, sessionSecret, production = false }) {
   // ---- public API ----
   // The free estimator. The browser computes it live; the server recomputes
   // it with the same rules file so a tampered client can't fake a result.
+  // Visitors may override the rates in the estimator (body.settings); those
+  // values go through the same validateSettings() as a logged-in user's.
   app.post('/api/estimate', (req, res) => {
-    const r = R.estimate(req.body || {});
+    const body = req.body || {};
+    let settings;
+    if (body.settings !== undefined) {
+      const merged = { ...R.withDefaults(), ...(body.settings && typeof body.settings === 'object' ? body.settings : {}) };
+      const { values, errors } = R.validateSettings(merged);
+      if (Object.keys(errors).length) return res.status(400).json({ ok: false, errors });
+      settings = values;
+    }
+    const r = R.estimate(body, settings);
     if (!r.ok) return res.status(400).json(r);
     res.json(r);
   });
@@ -92,6 +102,7 @@ function createApp({ dataDir, sessionSecret, production = false }) {
   // ---- private pages (HTML outside /public, only served when logged in) ----
   const views = path.join(__dirname, '..', 'views');
   app.get('/dashboard', requireAuthPage, (req, res) => res.sendFile(path.join(views, 'dashboard.html')));
+  app.get('/settings', requireAuthPage, (req, res) => res.sendFile(path.join(views, 'settings.html')));
   app.get('/account', requireAuthPage, (req, res) => res.sendFile(path.join(views, 'account.html')));
   app.get('/notice/:id', requireAuthPage, (req, res) => res.sendFile(path.join(views, 'notice.html')));
 

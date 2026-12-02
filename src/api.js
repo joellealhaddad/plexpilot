@@ -105,9 +105,16 @@ function apiRouter(store, sessionStore) {
     return units.reduce((s, u) => s + u.rent * 12, 0) + (building.otherAnnualIncome || 0);
   }
 
+  // The user's own rate settings, with defaults for anything they haven't changed.
+  function settingsFor(userId) {
+    const user = col('users').find((u) => u.id === userId);
+    return R.withDefaults(user && user.settings);
+  }
+
   function leaseView(lease, unit, building, userId, today) {
+    const S = settingsFor(userId);
     const window = R.noticeWindow(lease);
-    const status = R.noticeStatus(window, today, lease.noticeSentDate);
+    const status = R.noticeStatus(window, today, lease.noticeSentDate, S.urgentDays);
     const followUp = R.followUpDeadlines({ noticeReceivedDate: lease.noticeSentDate, refusalReceivedDate: lease.refusalReceivedDate });
     let estimate = null;
     if (!window.error) {
@@ -123,7 +130,7 @@ function apiRouter(store, sessionStore) {
         ],
         insurance: [{ previous: building.insurancePrevious, current: building.insuranceCurrent }],
         capex: works.map((w) => ({ amount: w.amount, subsidy: w.subsidy, scope: w.unitId ? 'unit' : 'building' })),
-      });
+      }, S);
       if (estimate.ok) estimate.capexReferenceYear = refYear;
     }
     return { ...lease, window, status, followUp, estimate };
@@ -349,8 +356,50 @@ function apiRouter(store, sessionStore) {
       return { ...b, annualRevenue: buildingRevenue(b, uid), units };
     });
     kpi.atRiskPerYear = kpi.atRiskPerYear.toFixed(2);
-    res.json({ today, rules: R.JURISDICTION, kpi, buildings: out });
+    const user = col('users').find((u) => u.id === uid);
+    const S = settingsFor(uid);
+    res.json({
+      today,
+      rules: R.JURISDICTION,
+      settings: { ...S, custom: !!(user && user.settings), latestPeriodEnds: [...S.rateTable].sort((a, b) => (a.to < b.to ? 1 : -1))[0].to },
+      kpi,
+      buildings: out,
+    });
   });
+
+  // ---------------- rate settings ----------------
+  // The values that change over time (TAL rates, major-work rate, alert
+  // threshold) are defaults in rules-qc.js that each user can override here.
+  router.get('/settings', (req, res) => {
+    const user = col('users').find((u) => u.id === req.session.userId);
+    res.json({
+      settings: settingsFor(req.session.userId),
+      defaults: R.DEFAULT_SETTINGS,
+      custom: !!user.settings,
+      updatedAt: user.settingsUpdatedAt || null,
+      rules: R.JURISDICTION,
+    });
+  });
+
+  router.put('/settings', wrap(async (req, res) => {
+    const user = col('users').find((u) => u.id === req.session.userId);
+    // Same validation function the Settings page uses in the browser.
+    const { values, errors } = R.validateSettings(req.body);
+    if (Object.keys(errors).length) return bad(res, errors);
+    user.settings = values;
+    user.settingsUpdatedAt = new Date().toISOString();
+    await store.save('users');
+    res.json({ settings: values, custom: true, updatedAt: user.settingsUpdatedAt });
+  }));
+
+  // "Reset to defaults": forget the user's values so the built-in defaults apply again.
+  router.delete('/settings', wrap(async (req, res) => {
+    const user = col('users').find((u) => u.id === req.session.userId);
+    delete user.settings;
+    delete user.settingsUpdatedAt;
+    await store.save('users');
+    res.status(204).end();
+  }));
 
   // ---------------- account (privacy: Quebec Law 25) ----------------
   // Right of access / portability: download everything we hold about you.
@@ -360,6 +409,7 @@ function apiRouter(store, sessionStore) {
     const data = {
       exportedAt: new Date().toISOString(),
       account: { email: user.email, createdAt: user.createdAt, termsAcceptedAt: user.termsAcceptedAt },
+      settings: user.settings || null,
       buildings: col('buildings').filter((b) => b.ownerId === uid),
       units: col('units').filter((u) => u.ownerId === uid),
       leases: col('leases').filter((l) => l.ownerId === uid),
