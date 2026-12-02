@@ -137,3 +137,72 @@ test('capex reference year', () => {
   assert.equal(R.capexReferenceYear('2027-06-30'), 2026);
   assert.equal(R.capexReferenceYear('2027-02-28'), 2025);
 });
+
+// ---------- user-changeable settings ----------
+const with2027 = {
+  rateTable: [...R.DEFAULT_SETTINGS.rateTable, { from: '2027-04-02', to: '2028-04-01', base: 0.028, seniorServices: 0.065 }],
+};
+
+test('defaults are used when no settings are given', () => {
+  const r = R.estimate({ currentRent: 1000, renewalStart: '2026-07-01' }, undefined);
+  assert.equal(r.lines[0].monthly, '31.00');
+});
+
+test('adding the next period removes the provisional flag and uses the new rate', () => {
+  const r = R.estimate({ currentRent: 1000, renewalStart: '2027-07-01' }, with2027);
+  assert.equal(r.provisional, false);
+  assert.equal(r.lines[0].label, 'Base adjustment (2.8%)');
+  assert.equal(r.newRent, '1028.00');
+});
+
+test('custom major-work rate is applied and shown in the label', () => {
+  const r = R.estimate({ ...forty, capex: [{ amount: 48000, scope: 'unit' }] }, { capexRate: 0.04 });
+  const line = r.lines.find((l) => l.key === 'capex');
+  assert.equal(line.monthly, '160.00'); // 48000 × 4% ÷ 12
+  assert.equal(line.label, 'Major work (4%)');
+});
+
+test('a gap between periods gives a clear error, not a wrong number', () => {
+  const gap = { rateTable: [{ from: '2025-04-02', to: '2026-04-01', base: 0.045, seniorServices: 0.06 }, { from: '2027-04-02', to: '2028-04-01', base: 0.03, seniorServices: 0.06 }] };
+  const r = R.estimate({ currentRent: 1000, renewalStart: '2026-07-01' }, gap);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.renewalStart, /No rate period/);
+});
+
+test('custom urgent threshold', () => {
+  const w = R.noticeWindow({ leaseType: 'fixed12', endDate: '2027-06-30' }); // closes Mar 31
+  assert.equal(R.noticeStatus(w, '2027-03-11', null).status, 'open'); // 20 days left, default 14
+  assert.equal(R.noticeStatus(w, '2027-03-11', null, 21).status, 'urgent');
+});
+
+test('validateSettings accepts good values and sorts periods', () => {
+  const { values, errors } = R.validateSettings({ rateTable: [...with2027.rateTable].reverse(), capexRate: 0.05, urgentDays: 21 });
+  assert.deepEqual(errors, {});
+  assert.equal(values.rateTable[0].from, '2025-04-02');
+  assert.equal(values.urgentDays, 21);
+});
+
+test('validateSettings rejects bad values', () => {
+  const bad = R.validateSettings({
+    rateTable: [
+      { from: '2026-04-02', to: '2027-04-01', base: 0.031, seniorServices: 0.067 },
+      { from: '2027-01-01', to: '2027-12-31', base: 0.5, seniorServices: -1 }, // overlaps, rates out of range
+      { from: '2024-01-01', to: '2023-01-01', base: 0.03, seniorServices: 0.06 }, // too early, end before start
+    ],
+    capexRate: '5%',
+    urgentDays: 0,
+  }).errors;
+  assert.ok(bad['rateTable.1.from']); // overlap
+  assert.ok(bad['rateTable.1.base']);
+  assert.ok(bad['rateTable.1.seniorServices']);
+  assert.ok(bad['rateTable.2.from']);
+  assert.ok(bad['rateTable.2.to']);
+  assert.ok(bad.capexRate);
+  assert.ok(bad.urgentDays);
+  assert.ok(R.validateSettings({ rateTable: [], capexRate: 0.05, urgentDays: 14 }).errors.rateTable);
+});
+
+test('defaults cannot be modified by accident (frozen)', () => {
+  assert.throws(() => { 'use strict'; R.DEFAULT_SETTINGS.rateTable[0].base = 0.5; });
+  assert.equal(R.DEFAULT_SETTINGS.rateTable[0].base, 0.045);
+});

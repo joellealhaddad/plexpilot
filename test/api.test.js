@@ -225,3 +225,61 @@ test('a deleted account cannot keep using an old session cookie', async () => {
   const page = await fetch(base + '/dashboard', { redirect: 'manual', headers: raw ? { Cookie: raw.split(';')[0] } : {} });
   assert.equal(page.status, 302);
 });
+
+// ---------- rate settings ----------
+test('settings: defaults first, then saved per user, used in the dashboard, then reset', async () => {
+  const c = client();
+  await c('POST', '/api/auth/register', { email: 'rates@example.com', password: 'rates-password-1', acceptTerms: true });
+  let r = await c('GET', '/api/settings');
+  assert.equal(r.status, 200);
+  assert.equal(r.json.custom, false);
+  assert.equal(r.json.settings.capexRate, 0.05);
+
+  // A lease renewing July 1 2027 is provisional with the defaults…
+  const b = (await c('POST', '/api/buildings', { name: 'B' })).json;
+  const u = (await c('POST', '/api/units', { buildingId: b.id, label: '1', rent: 1000 })).json;
+  await c('POST', '/api/leases', { unitId: u.id, leaseType: 'fixed12', startDate: '2026-07-01', endDate: '2027-06-30' });
+  let lease = (await c('GET', '/api/dashboard')).json.buildings[0].units[0].lease;
+  assert.equal(lease.estimate.provisional, true);
+
+  // …until the user adds the 2027 period.
+  const table = [...r.json.defaults.rateTable, { from: '2027-04-02', to: '2028-04-01', base: 0.028, seniorServices: 0.065 }];
+  r = await c('PUT', '/api/settings', { rateTable: table, capexRate: 0.05, urgentDays: 21 });
+  assert.equal(r.status, 200);
+  const dash = (await c('GET', '/api/dashboard')).json;
+  lease = dash.buildings[0].units[0].lease;
+  assert.equal(lease.estimate.provisional, false);
+  assert.equal(lease.estimate.newRent, '1028.00');
+  assert.equal(dash.settings.custom, true);
+  assert.equal(dash.settings.urgentDays, 21);
+
+  // Another user still gets the defaults.
+  const other = (await bob('GET', '/api/settings')).json;
+  assert.equal(other.custom, false);
+
+  // Reset
+  assert.equal((await c('DELETE', '/api/settings')).status, 204);
+  assert.equal((await c('GET', '/api/settings')).json.custom, false);
+});
+
+test('settings: invalid values rejected with field errors, nothing saved', async () => {
+  const c = client();
+  await c('POST', '/api/auth/register', { email: 'badrates@example.com', password: 'rates-password-2', acceptTerms: true });
+  const r = await c('PUT', '/api/settings', { rateTable: [{ from: '2026-04-02', to: '2025-01-01', base: 3.1, seniorServices: 0.06 }], capexRate: -1, urgentDays: 'soon' });
+  assert.equal(r.status, 400);
+  assert.ok(r.json.errors['rateTable.0.to']);
+  assert.ok(r.json.errors['rateTable.0.base']);
+  assert.ok(r.json.errors.capexRate);
+  assert.ok(r.json.errors.urgentDays);
+  assert.equal((await c('GET', '/api/settings')).json.custom, false);
+  assert.equal((await client()('GET', '/api/settings')).status, 401); // login required
+});
+
+test('public estimator accepts a visitor rate override, validated', async () => {
+  const c = client();
+  let r = await c('POST', '/api/estimate', { currentRent: 1000, renewalStart: '2027-07-01', settings: { rateTable: [{ from: '2027-07-01', to: '2027-07-01', base: 0.025, seniorServices: 0.06 }] } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.newRent, '1025.00');
+  r = await c('POST', '/api/estimate', { currentRent: 1000, renewalStart: '2027-07-01', settings: { capexRate: 9 } });
+  assert.equal(r.status, 400);
+});
