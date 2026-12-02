@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rate settings — PlexPilot</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/rules-qc.js" defer></script>
+    <script src="/js/common.js" defer></script>
+    <script src="/js/settings.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="logo" href="/dashboard"><span class="logo-mark" aria-hidden="true">P</span> PlexPilot</a>
+        <nav class="site-nav" aria-label="Account">
+          <ul>
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/settings" aria-current="page">Settings</a></li>
+            <li><a href="/account">Account</a></li>
+            <li><button class="link-button btn-small" type="button" data-logout>Log out</button></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container prose">
+      <h1>Rate settings</h1>
+      <p>PlexPilot starts with the TAL's published values. When the TAL announces new rates (usually in January), update them here and every estimate on your dashboard updates at once.</p>
+      <div class="alert alert-info" id="status" role="status"></div>
+
+      <form id="settings-form" novalidate>
+        <section class="card">
+          <h2>TAL base rates by renewal period</h2>
+          <p class="small muted">The period is chosen by the date the <strong>renewed</strong> lease starts. A renewal after the last period uses the last period's rate and is marked "provisional" until you add the new period.
+            Check the <a href="https://www.tal.gouv.qc.ca/" target="_blank" rel="noopener">TAL's website</a> for the official rates.</p>
+          <div class="table-scroll">
+            <table class="breakdown rate-table">
+              <thead>
+                <tr>
+                  <th scope="col">Renewals starting from</th>
+                  <th scope="col">to</th>
+                  <th scope="col">Base rate (%)</th>
+                  <th scope="col">Seniors' services (%)</th>
+                  <th scope="col"><span class="visually-hidden">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody id="periods"></tbody>
+            </table>
+          </div>
+          <p class="field-error" data-error-for="rateTable"></p>
+          <button class="btn btn-light btn-small" type="button" id="add-period">+ Add the next period</button>
+        </section>
+
+        <section class="card">
+          <h2>Other values</h2>
+          <div class="form-row">
+            <div class="field">
+              <label for="capexRate">Major work rate (% of net cost per year)</label>
+              <input id="capexRate" name="capexRate" type="number" min="0" max="25" step="0.01" inputmode="decimal" required />
+              <span class="hint" id="capex-hint"></span>
+              <p class="field-error" data-error-for="capexRate"></p>
+            </div>
+            <div class="field">
+              <label for="urgentDays">Mark a notice "urgent" when this many days are left</label>
+              <input id="urgentDays" name="urgentDays" type="number" min="1" max="90" step="1" inputmode="numeric" required />
+              <span class="hint" id="urgent-hint"></span>
+              <p class="field-error" data-error-for="urgentDays"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Preview</h2>
+          <p class="muted small">A $1,000/month unit, no taxes or work, renewing on the date below.</p>
+          <div class="form-row">
+            <div class="field">
+              <label for="preview-date">Renewal starts on</label>
+              <input id="preview-date" type="date" />
+            </div>
+            <div class="field">
+              <span class="label-like">Result</span>
+              <p id="preview" aria-live="polite"></p>
+            </div>
+          </div>
+        </section>
+
+        <p class="form-error alert alert-bad" role="alert"></p>
+        <div class="form-actions">
+          <button class="btn" type="submit">Save settings</button>
+          <button class="btn btn-light" type="button" id="reset">Reset to TAL defaults</button>
+        </div>
+      </form>
+    </main>
+
+    <dialog id="reset-dialog" aria-labelledby="reset-title">
+      <form method="dialog">
+        <h2 id="reset-title">Reset to the defaults?</h2>
+        <p>Your custom rates will be deleted and PlexPilot's built-in values will apply again.</p>
+        <div class="form-actions"><button class="btn btn-danger" value="yes">Reset</button><button class="btn btn-light" value="cancel">Cancel</button></div>
+      </form>
+    </dialog>
+  </body>
+</html>
