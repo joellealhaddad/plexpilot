@@ -115,3 +115,41 @@ PlexPilot provides rent estimates and notice drafts, not legal advice. Users mus
 ## 7. Conclusion
 
 The latest automated test run completed successfully with 52 passing tests and zero failures. Manual testing also confirmed the main landlord workflow, including property management, lease tracking, rent estimation, notice generation, and customizable rate previews.
+
+## 8. Mobile Responsiveness Testing
+
+Mobile testing was performed using Chrome DevTools with the iPhone 16 emulator at a viewport of 393 × 852 pixels.
+
+| Component | Result |
+|---|---|
+| Homepage and navigation | Passed |
+| Feature and pricing cards | Passed |
+| Estimator input fields | Passed |
+| Estimate results and server verification | Passed |
+| Dashboard statistics | Passed |
+| Rental unit cards and action buttons | Passed |
+| Timeline horizontal scrolling | Passed |
+| Settings layout | Passed |
+| Rate table horizontal scrolling | Passed |
+| Status badge wrapping | Passed after CSS fix |
+| Homepage console check after refresh | No visible errors or warnings |
+
+### Responsive Design Fix
+
+During mobile testing, a long lease status badge extended outside its rental unit card.
+
+The issue was caused by the CSS property `white-space: nowrap` in the `.badge` selector.
+
+The following properties were applied to resolve the issue:
+
+```css
+white-space: normal;
+max-width: 100%;
+overflow-wrap: anywhere;
+```
+
+After the change, long status messages wrapped correctly inside their containers, while shorter status badges retained their original appearance.
+
+The fix was manually verified using the iPhone 16 emulator.
+
+Testing was limited to the inspected screens and does not represent exhaustive testing across all devices, browsers, or expanded optional estimator fields.
