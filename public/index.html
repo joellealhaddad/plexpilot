@@ -128,6 +128,25 @@
               </fieldset>
             </details>
 
+            <details class="advanced" id="rates-details">
+              <summary>Rates (change them if the TAL has published new ones)</summary>
+              <p class="hint small muted">Leave blank to use the TAL's published rate. The TAL announces next year's rate every January.</p>
+              <div class="form-row">
+                <div class="field">
+                  <label for="baseRate">Base rate (%)</label>
+                  <input type="number" id="baseRate" name="baseRate" min="0" max="25" step="0.01" inputmode="decimal" aria-describedby="baseRate-hint" />
+                  <span class="hint" id="baseRate-hint"></span>
+                  <p class="field-error" data-error-for="baseRate"></p>
+                </div>
+                <div class="field">
+                  <label for="capexRate">Major work rate (%)</label>
+                  <input type="number" id="capexRate" name="capexRate" min="0" max="25" step="0.01" inputmode="decimal" aria-describedby="capexRate-hint" />
+                  <span class="hint" id="capexRate-hint"></span>
+                  <p class="field-error" data-error-for="capexRate"></p>
+                </div>
+              </div>
+            </details>
+
             <div class="form-actions">
               <button class="btn" type="submit">Verify with the server</button>
               <button class="btn btn-light" type="reset">Clear</button>
@@ -160,29 +179,24 @@
         </section>
 
         <section aria-labelledby="why-title">
+          <h2 id="why-title">Why landlords use PlexPilot</h2>
+          <div class="features">
+            <article class="card">
+              <h3>Every window, one screen</h3>
+              <p>Each lease type has its own legal notice window. PlexPilot works it out for every unit and warns you before it closes (two weeks by default, adjustable).</p>
+            </article>
+            <article class="card">
+              <h3>The 2026 TAL method, built in</h3>
+              <p>Base rate, taxes, insurance and major work, calculated to the cent with the new rules. When the TAL publishes new rates, you update them yourself, no waiting.</p>
+            </article>
+            <article class="card">
+              <h3>A ready-to-print notice draft</h3>
+              <p>Pre-filled with the new rent, dates and the tenant's reply deadline, so you can copy it onto the TAL form.</p>
+            </article>
+          </div>
+        </section>
 
-<h2>Why landlords use PlexPilot</h2>
-
-<div class="features">
-  <div class="card">
-    <h3>Every window, one screen</h3>
-    <p>Different lease types have different notice deadlines. PlexPilot calculates the notice window for each lease and highlights upcoming, urgent, or missed deadlines on your dashboard.</p>
-  </div>
-
-  <div class="card">
-    <h3>The 2026 TAL method, built in</h3>
-    <p>Estimate rent increases using the implemented 2026 TAL calculation method, including taxes, insurance, and major work. See a breakdown of the calculation and check provisional estimates before sending notices.</p>
-  </div>
-
-  <div class="card">
-    <h3>A ready-to-print notice draft</h3>
-    <p>Generate a printable draft with the tenant's details, proposed rent, renewal dates, and response information. Review it against the official TAL form before sending.</p>
-    </div>
-</div>
-</section>
-
-<section id="pricing" aria-labelledby="pricing-title">
-
+        <section id="pricing" aria-labelledby="pricing-title">
           <h2 id="pricing-title">Pricing</h2>
           <div class="pricing">
             <article class="card">
