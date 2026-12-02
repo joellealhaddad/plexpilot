@@ -2,8 +2,8 @@
 
 Lease-renewal deadline tracker and 2026 TAL rent-increase estimator for small Quebec landlords (duplex, triplex, small buildings).
 
-**SOEN 287 · Fall 2026 · Course project (solo)**
-Team member: _your name here_
+**SOEN 287 · Fall 2026 ·**
+Team members: Joelle Al-Haddad (40325417) & Ekow Owusu-Obimpeh (40329936)
 
 ## Features
 
