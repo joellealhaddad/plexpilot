@@ -624,7 +624,9 @@ details.advanced summary {
   color: var(--c);
   background: var(--bg);
   border: 1px solid var(--c);
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* building cards & unit list */
