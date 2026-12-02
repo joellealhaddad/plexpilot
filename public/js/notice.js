@@ -91,7 +91,11 @@
     form.elements.date.value = !w.error && data.today >= w.opens && data.today <= w.closes ? data.today : w.error ? data.today : w.opens;
     if (est && est.provisional && !l.proposedRent) {
       $('provisional').hidden = false;
-      $('provisional').textContent = 'The proposed rent uses a provisional rate (next year\'s TAL rate is published in January). Re-check before sending.';
+      $('provisional').replaceChildren(
+        'The proposed rent uses a provisional rate (next year\'s TAL rate is published in January). ',
+        h('a', { href: '/settings' }, 'Add the new rate in Settings'),
+        ' or type the rent yourself below, and re-check before sending.'
+      );
     }
     updateTiming();
     render();

@@ -30,15 +30,48 @@
     sourceUrl: 'https://www.tal.gouv.qc.ca/',
   };
 
-  // Rates are keyed by the date the RENEWED lease starts (day after the old one ends).
-  // The TAL publishes next year's rates in January, so for most July-1st renewals
-  // being prepared in the fall, the rate is not known yet → we flag it "provisional".
-  const RATE_TABLE = [
-    { from: '2025-04-02', to: '2026-04-01', base: 0.045, seniorServices: 0.06 },
-    { from: '2026-04-02', to: '2027-04-01', base: 0.031, seniorServices: 0.067 },
-  ];
+  /*
+   * DEFAULT SETTINGS
+   * These are only the starting values. Each landlord can change them on the
+   * Settings page (stored per user on the server), and visitors can change the
+   * rates in the public estimator. So when the TAL publishes new rates every
+   * January, nobody has to wait for a code update.
+   *
+   * rateTable: rates keyed by the date the RENEWED lease starts (day after the
+   *   old one ends). For a renewal after the last period, the latest rate is used
+   *   and flagged "provisional" until someone adds the new period.
+   * capexRate: share of the net cost of major work allowed per year (5% in 2026).
+   * urgentDays: a notice window turns "urgent" when this many days or fewer are left.
+   */
+  const DEFAULT_SETTINGS = Object.freeze({
+    rateTable: Object.freeze([
+      Object.freeze({ from: '2025-04-02', to: '2026-04-01', base: 0.045, seniorServices: 0.06 }),
+      Object.freeze({ from: '2026-04-02', to: '2027-04-01', base: 0.031, seniorServices: 0.067 }),
+    ]),
+    capexRate: 0.05,
+    urgentDays: 14,
+  });
+  // Kept for backward compatibility with code that reads the defaults directly.
+  const RATE_TABLE = DEFAULT_SETTINGS.rateTable;
+  const CAPEX_RATE = DEFAULT_SETTINGS.capexRate;
 
-  const CAPEX_RATE = 0.05; // fixed 5% under the 2026 method
+  // The new TAL method only covers renewals from this date on.
+  const EARLIEST_SUPPORTED = '2025-04-02';
+
+  // Fill in any setting the user hasn't changed with its default.
+  function withDefaults(settings) {
+    const s = settings || {};
+    return {
+      rateTable: Array.isArray(s.rateTable) && s.rateTable.length ? s.rateTable : DEFAULT_SETTINGS.rateTable,
+      capexRate: typeof s.capexRate === 'number' ? s.capexRate : DEFAULT_SETTINGS.capexRate,
+      urgentDays: Number.isInteger(s.urgentDays) ? s.urgentDays : DEFAULT_SETTINGS.urgentDays,
+    };
+  }
+
+  // "3.1%" from 0.031, without trailing zeros or float noise (0.0285 → "2.85%")
+  function pct(rate) {
+    return String(Math.round(rate * 10000) / 100) + '%';
+  }
 
   // ---------- date helpers (pure, UTC, 'YYYY-MM-DD' strings) ----------
   // Using UTC everywhere avoids the classic bug where a date shifts by one day
@@ -75,15 +108,58 @@
   }
 
   // ---------- rates ----------
-  function rateFor(renewalStartIso) {
-    const exact = RATE_TABLE.find((r) => renewalStartIso >= r.from && renewalStartIso <= r.to);
+  // Finds the rate period covering the renewal date in the given table
+  // (the user's table, or the defaults).
+  function rateFor(renewalStartIso, rateTable) {
+    const table = [...(rateTable || DEFAULT_SETTINGS.rateTable)].sort((a, b) => (a.from < b.from ? -1 : 1));
+    const exact = table.find((r) => renewalStartIso >= r.from && renewalStartIso <= r.to);
     if (exact) return { ...exact, provisional: false };
-    const latest = RATE_TABLE[RATE_TABLE.length - 1];
+    const latest = table[table.length - 1];
     if (renewalStartIso > latest.to) {
       // Not published yet: use the latest known rate but SAY SO loudly.
       return { ...latest, provisional: true };
     }
-    return null; // before the new method existed → we don't support it
+    return null; // before the first period, or in a gap between periods
+  }
+
+  /*
+   * Checks settings typed by a user. Used by the Settings page (instant feedback)
+   * AND by the server (the real check). Rates arrive as decimals (0.031 = 3.1%).
+   * Returns { values, errors }; errors is empty when everything is valid.
+   */
+  function validateSettings(raw) {
+    const errors = {};
+    const values = {};
+    const r = raw || {};
+    const rateOk = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 0.25;
+    const round4 = (v) => Math.round(v * 10000) / 10000;
+
+    if (!Array.isArray(r.rateTable) || r.rateTable.length < 1 || r.rateTable.length > 20) {
+      errors.rateTable = 'Enter between 1 and 20 rate periods.';
+    } else {
+      const rows = r.rateTable.map((row, i) => {
+        const x = row || {};
+        const k = 'rateTable.' + i;
+        if (!parseISO(x.from)) errors[k + '.from'] = 'Enter a valid start date.';
+        else if (x.from < EARLIEST_SUPPORTED) errors[k + '.from'] = 'The 2026 TAL method starts with renewals on ' + EARLIEST_SUPPORTED + '.';
+        if (!parseISO(x.to)) errors[k + '.to'] = 'Enter a valid end date.';
+        else if (parseISO(x.from) && x.to < x.from) errors[k + '.to'] = 'The end must be on or after the start.';
+        if (!rateOk(x.base)) errors[k + '.base'] = 'Enter a rate between 0% and 25%.';
+        if (!rateOk(x.seniorServices)) errors[k + '.seniorServices'] = 'Enter a rate between 0% and 25%.';
+        return { from: x.from, to: x.to, base: rateOk(x.base) ? round4(x.base) : x.base, seniorServices: rateOk(x.seniorServices) ? round4(x.seniorServices) : x.seniorServices, _i: i };
+      });
+      // Periods must not overlap, or a date could have two different rates.
+      const sorted = rows.filter((x) => parseISO(x.from) && parseISO(x.to)).sort((a, b) => (a.from < b.from ? -1 : 1));
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i].from <= sorted[i - 1].to) errors['rateTable.' + sorted[i]._i + '.from'] = 'This period overlaps another one.';
+      }
+      values.rateTable = rows.sort((a, b) => (a.from < b.from ? -1 : 1)).map(({ _i, ...rest }) => rest);
+    }
+    if (!rateOk(r.capexRate)) errors.capexRate = 'Enter a rate between 0% and 25%.';
+    else values.capexRate = round4(r.capexRate);
+    if (!Number.isInteger(r.urgentDays) || r.urgentDays < 1 || r.urgentDays > 90) errors.urgentDays = 'Enter a whole number of days between 1 and 90.';
+    else values.urgentDays = r.urgentDays;
+    return { values, errors };
   }
 
   // ---------- notice windows (art. 1942 C.c.Q.) ----------
@@ -138,7 +214,9 @@
 
   // Where is a lease in its renewal cycle, as of `today`?
   // Returns a status the dashboard colours: upcoming / open / urgent / missed / sent
-  function noticeStatus(window, today, noticeSentDate) {
+  // urgentDays comes from the user's settings (default 14).
+  function noticeStatus(window, today, noticeSentDate, urgentDays) {
+    const urgent = Number.isInteger(urgentDays) ? urgentDays : DEFAULT_SETTINGS.urgentDays;
     if (window.error) return { status: 'invalid', label: window.error };
     if (noticeSentDate) {
       const ok = noticeSentDate >= window.opens && noticeSentDate <= window.closes;
@@ -149,7 +227,7 @@
     if (today < window.opens) return { status: 'upcoming', label: 'Window opens in ' + daysBetween(today, window.opens) + ' days', daysLeft: daysBetween(today, window.closes) };
     if (today > window.closes) return { status: 'missed', label: 'Window closed — lease renews on the same terms' };
     const left = daysBetween(today, window.closes);
-    return { status: left <= 14 ? 'urgent' : 'open', label: left + ' day' + (left === 1 ? '' : 's') + ' left to send notice', daysLeft: left };
+    return { status: left <= urgent ? 'urgent' : 'open', label: left + ' day' + (left === 1 ? '' : 's') + ' left to send notice', daysLeft: left };
   }
 
   // Tenant has 1 month from receiving the notice to refuse (art. 1945).
@@ -187,8 +265,12 @@
    *   insurance: [{ previous, current }]  annual premiums (whole building)
    *   capex:     [{ amount, subsidy, scope: 'building'|'unit' }]
    *   newServices: [{ annualCost, subsidy }]
+   *
+   * settings (optional): { rateTable, capexRate } — the user's values; anything
+   *   missing falls back to DEFAULT_SETTINGS.
    */
-  function validateInput(input) {
+  function validateInput(input, settings) {
+    const S = withDefaults(settings);
     const errors = {};
     const num = (v) => (v === '' || v === null || v === undefined ? 0 : Number(v));
     const isMoney = (v) => Number.isFinite(v) && v >= 0 && v <= 10000000;
@@ -218,16 +300,21 @@
     (input.newServices || []).forEach((s, i) => {
       if (!isMoney(num(s.annualCost)) || !isMoney(num(s.subsidy)) || num(s.subsidy) > num(s.annualCost)) errors['newServices.' + i] = 'Cost must be positive and at least the subsidy.';
     });
-    if (!errors.renewalStart && !rateFor(input.renewalStart)) errors.renewalStart = 'PlexPilot only supports renewals under the 2026 TAL method (starting after April 1, 2025).';
+    if (!errors.renewalStart && !rateFor(input.renewalStart, S.rateTable)) {
+      errors.renewalStart = input.renewalStart < EARLIEST_SUPPORTED
+        ? 'PlexPilot only supports renewals under the 2026 TAL method (starting ' + EARLIEST_SUPPORTED + ' or later).'
+        : 'No rate period covers renewals starting ' + input.renewalStart + '. Add one in your rate settings.';
+    }
     return errors;
   }
 
-  function estimate(input) {
-    const errors = validateInput(input);
+  function estimate(input, settings) {
+    const S = withDefaults(settings);
+    const errors = validateInput(input, S);
     if (Object.keys(errors).length) return { ok: false, errors };
 
     const n = (v) => Number(v) || 0;
-    const rate = rateFor(input.renewalStart);
+    const rate = rateFor(input.renewalStart, S.rateTable);
     const rentC = toCents(input.currentRent);
     const seniorsC = toCents(n(input.seniorServicesPortion));
     const revenueC = toCents(n(input.buildingAnnualRevenue)) || rentC * 12;
@@ -240,10 +327,10 @@
 
     // 1. Base: rent (minus senior-services part) × base %, senior part × services %
     const baseC = Math.round((rentC - seniorsC) * rate.base);
-    push('base', 'Base adjustment (' + (rate.base * 100).toFixed(1) + '%)', baseC, 'Applied to $' + toDollars(rentC - seniorsC) + ' of rent.');
+    push('base', 'Base adjustment (' + pct(rate.base) + ')', baseC, 'Applied to $' + toDollars(rentC - seniorsC) + ' of rent.');
     if (seniorsC > 0) {
       const sC = Math.round(seniorsC * rate.seniorServices);
-      push('seniorServices', 'Personal services (' + (rate.seniorServices * 100).toFixed(1) + '%)', sC, 'Applied to $' + toDollars(seniorsC) + ' of rent.');
+      push('seniorServices', 'Personal services (' + pct(rate.seniorServices) + ')', sC, 'Applied to $' + toDollars(seniorsC) + ' of rent.');
     }
 
     // 2. Taxes & insurance: only the part of the increase ABOVE the base % counts.
@@ -265,16 +352,16 @@
     excessLine('taxes', 'Taxes', input.taxes);
     excessLine('insurance', 'Insurance', input.insurance);
 
-    // 3. Capital expenditures: (cost − subsidy) × 5% × share ÷ 12.
+    // 3. Capital expenditures: (cost − subsidy) × capexRate (5% by default) × share ÷ 12.
     //    Work done only on this unit uses a 100% share.
     if ((input.capex || []).length) {
       let monthlyC = 0;
       input.capex.forEach((c) => {
         const netC = toCents(n(c.amount)) - toCents(n(c.subsidy));
-        const yearlyC = netC * CAPEX_RATE;
+        const yearlyC = netC * S.capexRate;
         monthlyC += c.scope === 'unit' ? yearlyC / 12 : (yearlyC * shareNum) / shareDen / 12;
       });
-      push('capex', 'Major work (5%)', Math.round(monthlyC), 'Net cost × 5% × your share ÷ 12.');
+      push('capex', 'Major work (' + pct(S.capexRate) + ')', Math.round(monthlyC), 'Net cost × ' + pct(S.capexRate) + ' × your share ÷ 12.');
     }
 
     // 4. New services / accessories: (annual cost − subsidy) × share ÷ 12
@@ -290,6 +377,7 @@
       rulesVersion: JURISDICTION.rulesVersion,
       provisional: rate.provisional,
       rate: { base: rate.base, seniorServices: rate.seniorServices, from: rate.from, to: rate.to },
+      capexRate: S.capexRate,
       sharePercent: ((shareNum / shareDen) * 100).toFixed(2),
       lines,
       currentRent: toDollars(rentC),
@@ -301,8 +389,13 @@
 
   return {
     JURISDICTION,
+    DEFAULT_SETTINGS,
+    EARLIEST_SUPPORTED,
     RATE_TABLE,
     CAPEX_RATE,
+    withDefaults,
+    validateSettings,
+    pct,
     parseISO,
     addDays,
     addMonths,

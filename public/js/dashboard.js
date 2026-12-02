@@ -25,7 +25,10 @@
 
   function render() {
     $('today-line').textContent = `Today is ${fmtDate(state.today)}`;
-    $('rules-version').textContent = `rules ${state.rules.rulesVersion}, verified ${state.rules.lastVerified}`;
+    $('rules-version').textContent = `rules ${state.rules.rulesVersion}, ${state.settings.custom ? 'with your own rates' : 'verified ' + state.rules.lastVerified}`;
+    // Texts that depend on the user's settings instead of hard-coded numbers.
+    $('legend-urgent').textContent = `Closes within ${state.settings.urgentDays} days`;
+    $('capex-rate-text').textContent = R.pct(state.settings.capexRate);
     renderBanners();
     renderKpis();
     renderTimeline();
@@ -39,7 +42,9 @@
       out.push(
         h('div', { class: 'alert alert-warn' },
           h('p', {}, h('strong', {}, 'Some estimates are provisional. '),
-            'The TAL publishes next year\'s rates in January. Until then, renewals after April 1, 2027 use the latest published rate. Check again before you send your notices.'))
+            `Your rate table ends on ${fmtDate(state.settings.latestPeriodEnds)}, so later renewals reuse the last rate. When the TAL publishes the new rate (usually in January), `,
+            h('a', { href: '/settings' }, 'add it in Settings'),
+            ' and every estimate updates.'))
       );
     }
     $('banners').replaceChildren(...out);
@@ -253,17 +258,8 @@
       }
     });
     document.querySelectorAll('.tl-row').forEach((row) => (row.hidden = !visible.has(row.dataset.unitId)));
-    
-if (q || f !== 'all') {
-  $('filter-count').textContent =
-    shown === 0
-      ? 'No rental units match your search or filter.'
-      : `Showing ${shown} of ${total} units`;
-} else {
-  $('filter-count').textContent = '';
-}
+    $('filter-count').textContent = q || f !== 'all' ? `Showing ${shown} of ${total} units` : '';
   }
-  
   $('search').addEventListener('input', applyFilter);
   $('status-filter').addEventListener('change', applyFilter);
 
