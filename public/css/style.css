@@ -907,3 +907,31 @@ section.hero {
 .site-nav .link-button:hover {
   color: #fff;
 }
+
+/* settings page */
+.table-scroll {
+  overflow-x: auto;
+}
+.rate-table {
+  min-width: 560px;
+}
+.rate-table input {
+  min-height: 38px;
+  padding: 0.35rem 0.5rem;
+}
+.rate-table td {
+  padding: 0.35rem 0.3rem;
+}
+.label-like {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+#preview {
+  margin: 0.4rem 0 0;
+}
+section.card {
+  margin: 1.25rem 0;
+}
+.card > h2:first-child {
+  margin-top: 0;
+}
