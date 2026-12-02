@@ -2,10 +2,8 @@
 
 Lease-renewal deadline tracker and 2026 TAL rent-increase estimator for small Quebec landlords (duplex, triplex, small buildings).
 
-**SOEN 287 · Fall 2026 · Course project**
-## Team members
-- Joelle Al-Haddad
-- Ekow Owusu-Obimpeh
+**SOEN 287 · Fall 2026 · Course project (solo)**
+Team member: _your name here_
 
 ## Features
 
@@ -23,7 +21,8 @@ Lease-renewal deadline tracker and 2026 TAL rent-increase estimator for small Qu
 Also included:
 - **Printable notice draft** (`/notice/:id`), styled with a CSS print media query (no PDF library). The Print button stays disabled until the landlord confirms they checked the figures.
 - **Renewal workflow**: record when the notice was received and the tenant's answer. PlexPilot computes the tenant's 1-month reply deadline and your 1-month TAL filing deadline, then rolls the lease into the next term and keeps the history.
-- **Privacy tools (data export and account deletion)**: download all your data and delete your account from `/account`.
+- **Rate settings** (`/settings`): the values that change over time (the TAL's yearly rates, the 5% major-work rate, the 14-day "urgent" threshold) are only **defaults**. Each landlord can add next year's rate period as soon as the TAL publishes it, change the other values, or reset to the defaults. Visitors can also type a newer rate in the public estimator.
+- **Privacy tools (Quebec Law 25)**: download all your data and delete your account from `/account`.
 - **Terms and privacy pages** with the "estimate, not legal advice" disclaimer.
 
 ## Tech stack
@@ -42,23 +41,11 @@ npm start                     # http://localhost:3000
 Demo login after `npm run seed`: `demo@plexpilot.test` / `demo-password-2026`.
 The seed dates its leases relative to today, so the live demo always shows an open window, an urgent one, a missed one, a refusal with its TAL deadline, and upcoming ones.
 
-Run the tests (41 tests, Node's built-in runner, no extra packages):
+Run the tests (52 tests, Node's built-in runner, no extra packages):
 
 ```bash
 npm test
 ```
-### Testing results
-
-All 41 automated tests passed.
-
-Manual browser testing also confirmed:
-
-- Live rent estimation and server verification.
-- Building, unit and lease creation.
-- Dashboard search and no-results feedback.
-- Renewal deadline calculations.
-- Printable notice generation and PDF print preview.
-- Homepage feature card layout.
 
 ## Environment variables
 
@@ -87,7 +74,7 @@ src/db.js                 JSON store (serialized + atomic writes)
 src/session-store.js      file-backed session store
 public/js/rules-qc.js     TAL rules + notice windows, shared by browser AND server
 public/js/*.js            page scripts (estimator, dashboard, notice, auth, account)
-views/                    private pages, served only to logged-in users
+views/                    private pages, served only to logged-in users (dashboard, settings, notice, account)
 test/                     rules tests (official examples) + API/security tests
 scripts/seed.js           demo data
 ```
@@ -95,7 +82,9 @@ scripts/seed.js           demo data
 ## Data model (JSON files in `DATA_DIR`)
 
 ```
-users.json      { id, email, passwordHash, termsAcceptedAt, createdAt }
+users.json      { id, email, passwordHash, termsAcceptedAt, createdAt,
+                  settings?: { rateTable: [{ from, to, base, seniorServices }], capexRate, urgentDays },
+                  settingsUpdatedAt? }   (no settings = built-in defaults)
 buildings.json  { id, ownerId, name, address, otherAnnualIncome,
                   municipalTaxesPrevious/Current, schoolTaxesPrevious/Current,
                   insurancePrevious/Current, works: [{ id, description, amount, subsidy, year, unitId|null }] }
@@ -120,14 +109,11 @@ Sources:
 
 ## Known limitations / future work
 
-- **Rates for July 2027 renewals are provisional** until the TAL publishes them in January 2027. The app flags these estimates everywhere.
+- **Rates for July 2027 renewals are provisional** until the TAL publishes them in January 2027. The app flags these estimates everywhere, and each user can add the new rate in Settings the day it is published.
+- The legal notice windows (Civil Code arts. 1942, 1945, 1947) are not user-editable: they are law, not yearly figures, and letting users change them would make it easy to break a deadline by mistake.
 - Single server process only: the JSON store isn't safe for multiple instances.
 - The login rate limiter lives in memory and resets on restart.
 - Not modelled: snow removal (mobile-home parks), seniors' residences beyond the services split, section F maximum rent. Section F leases get a warning instead.
 - The notice is a **draft** to copy onto the TAL's model notice, not a substitute for it.
 - English only. A French interface is the first thing real Quebec users would need.
 - **Expansion beyond Quebec:** all province-specific logic is in one file (`rules-qc.js`) behind a small interface (`estimate`, `noticeWindow`, `followUpDeadlines`). Adding Ontario would mean adding `rules-on.js` (guideline increase plus 90-day N1 notice) and choosing the module by the building's province. The dashboard, storage and auth stay the same.
-- Paid subscriptions and payment processing are not
-  implemented. The dashboard is free during the pilot
-  season. The advertised pricing represents the proposed
-  future business model.

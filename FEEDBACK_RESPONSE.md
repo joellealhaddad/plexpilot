@@ -11,6 +11,7 @@ Five reviews (59, 54, 68 ×2 weight, 58, 70 / 80). This maps each recurring comm
 | **Can't grow beyond Quebec** (scored 1/5 by weighted reviewer) | Reviewers 2, 3, 4, 5 | Province logic isolated behind a 3-function interface; README explains the Ontario path. Worth one paragraph in the report. | `rules-qc.js`, README "future work" |
 | **Moat = only switching costs** | Reviewers 1, 2, 4 | Renewal history accumulates year over year per lease (rent, outcome, notice dates): the record a landlord would lose by leaving. Data export stays available because trust matters more than lock-in. | `POST /api/leases/:id/renew` |
 | **Landlords may not renew yearly** | Reviewer 5 | Dashboard leads with "$ per year at stake in open windows", the value shown at the moment of use. | `GET /api/dashboard` (`kpi.atRiskPerYear`) |
+| **Rules go out of date** (one wrong rate destroys trust) | Reviewers 1, 4 | The yearly TAL rates, the major-work rate and the alert threshold are defaults, not constants. Each landlord updates them in Settings (validated in the browser AND on the server, with overlap checks) and can reset to the defaults. | `/settings`, `validateSettings()` in `rules-qc.js`, `/api/settings` |
 | **Notice-window logic is hard to test in a term** | Reviewer 2 | 11 date tests incl. month-end clamping, leap years, indeterminate leases and rooms. | `test/rules.test.js` |
 
 Not addressable in code (for the report): landlord interviews / evidence of demand, CORPIQ partnership, legal review budget.
